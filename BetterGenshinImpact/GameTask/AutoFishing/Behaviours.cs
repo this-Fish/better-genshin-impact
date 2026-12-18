@@ -94,7 +94,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             }
             var result = _predictor.Predictor.Detect(imageRegion.CacheImage);
             Debug.WriteLine($"YOLO识别: {result.Speed}");
-            var fishpond = new Fishpond(result, ignoreObtained: true);
+            var fishpond = new Fishpond(result, ignoreObtained: true, ignoreCenterObtained: true);
             if (fishpond.FishpondRect == default)
             {
                 return Status.Running;
@@ -497,7 +497,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             // 找 鱼饵落点
             var result = _predictor.Predictor.Detect(imageRegion.CacheImage);
             Debug.WriteLine($"YOLOv8识别: {result.Speed}");
-            var fishpond = new Fishpond(result, includeTarget: timeProvider.GetLocalNow() <= ignoreObtainedEndTime);
+            var fishpond = new Fishpond(result, includeTarget: timeProvider.GetLocalNow() <= ignoreObtainedEndTime, ignoreObtained: true);
             Fishpond.Set(fishpond);
             Random _rd = new();
             if (fishpond.TargetRect == null || fishpond.TargetRect == default)

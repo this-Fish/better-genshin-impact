@@ -34,8 +34,9 @@ public class Fishpond
     /// </summary>
     /// <param name="result"></param>
     /// <param name="includeTarget">是否包含抛竿落点</param>
-    /// <param name="ignoreObtained">是否忽略“获得”物品的图标</param>
-    public Fishpond(YoloResult<Detection> result, bool includeTarget = false, bool ignoreObtained = false)
+    /// <param name="ignoreObtained">是否忽略“获得”物品的图标（左侧窄条）</param>
+    /// <param name="ignoreCenterObtained">是否忽略界面中央提示的“获得”物品图标（仅找鱼塘时开启）</param>
+    public Fishpond(YoloResult<Detection> result, bool includeTarget = false, bool ignoreObtained = false, bool ignoreCenterObtained = false)
     {
         Print(result);
         foreach (var box in result)
@@ -58,14 +59,19 @@ public class Fishpond
                 // todo：不是很重要但有机会可以从构造函数里分离逻辑
                 // 忽略界面左侧提示的“获得”物品的图标，当上一竿获得鱼时，会对当前竿产生干扰
                 // 使用估算大小和位置的方式来判断并剔除
+                // 【改】缩成只包左侧鱼图标的窄条（截图约 x=104~168, y=518~653 / 1920x1080）
                 if (box.Bounds.Width < result.ImageSize.Width * 0.036 && box.Bounds.Height < result.ImageSize.Width * 0.036)
                 {
-                    Rect huode = new Rect((int)(0.04375 * result.ImageSize.Width), (int)(0.4666 * result.ImageSize.Height), (int)(0.1 * result.ImageSize.Width), (int)(0.1 * result.ImageSize.Width));
+                    Rect huode = new Rect((int)(0.054 * result.ImageSize.Width), (int)(0.48 * result.ImageSize.Height), (int)(0.034 * result.ImageSize.Width), (int)(0.125 * result.ImageSize.Height));
                     if (huode.Contains(rect))
                     {
                         continue;
                     }
                 }
+            }
+            // 【改】中央“获得”提示独立开关：只有 GetFishpond 传 true 时才生效，举竿阶段不屏蔽鱼池
+            if (ignoreCenterObtained)
+            {
                 // 忽略界面中央提示的“获得”物品的图标
                 if (box.Bounds.Width > result.ImageSize.Width * 0.03 && box.Bounds.Width < result.ImageSize.Width * 0.06 &&
                     box.Bounds.Height > result.ImageSize.Width * 0.03 && box.Bounds.Height < result.ImageSize.Width * 0.06)
