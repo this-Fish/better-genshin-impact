@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using BetterGenshinImpact.GameTask.AutoPathing;
 using BetterGenshinImpact.GameTask.AutoPathing.Model;
 using System.Threading.Tasks;
@@ -21,18 +22,36 @@ public class AutoPathingScript
         _autoPathingFile = new LimitedFile(Global.Absolute(@"User\AutoPathing"));
     }
 
-    public async Task Run(string json)
+    public async Task Run(string json, CancellationToken ct = default)
     {
         try
         {
             var task = PathingTask.BuildFromJson(json);
-            var pathExecutor = new PathExecutor(CancellationContext.Instance.Cts.Token);
+            if (ct == default)
+            {
+                ct = CancellationContext.Instance.Cts.Token;
+            }
+            else
+            {
+                TaskControl.Logger.LogDebug("执行地图追踪传入自定义 CancellationToken");
+                ct = CancellationContext.Instance.Register(ct);
+            }
+
+            var pathExecutor = new PathExecutor(ct);
             if (_config != null && _config is PathingPartyConfig patyConfig)
             {
                 pathExecutor.PartyConfig = patyConfig;
             }
 
             await pathExecutor.Pathing(task);
+        }
+        catch (OperationCanceledException)
+        {
+            TaskControl.Logger.LogDebug("执行地图追踪任务被取消");
+        }
+        catch (ObjectDisposedException)
+        {
+            TaskControl.Logger.LogDebug("执行地图追踪时取消令牌已释放");
         }
         catch (Exception e)
         {
@@ -41,12 +60,20 @@ public class AutoPathingScript
         }
     }
 
-    public async Task RunFile(string path)
+    public async Task RunFile(string path, CancellationToken ct = default)
     {
         try
         {
             var json = await new LimitedFile(_rootPath).ReadText(path);
-            await Run(json);
+            await Run(json, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            TaskControl.Logger.LogDebug("读取文件时地图追踪任务被取消");
+        }
+        catch (ObjectDisposedException)
+        {
+            TaskControl.Logger.LogDebug("读取文件时取消令牌已释放");
         }
         catch (Exception e)
         {
@@ -59,10 +86,10 @@ public class AutoPathingScript
     /// 从已订阅的内容中获取文件
     /// </summary>
     /// <param name="path">在 `\User\AutoPathing` 目录下获取文件</param>
-    public async Task RunFileFromUser(string path)
+    public async Task RunFileFromUser(string path, CancellationToken ct = default)
     {
         var json = await AutoPathingFile.ReadText(path);
-        await Run(json);
+        await Run(json, ct);
     }
 
     /// <summary>
